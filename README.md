@@ -93,3 +93,45 @@ python3 emissor.py --ips 192.168.0.11 192.168.0.12
 # Transmitir uma gravação; encerra quando ela acaba
 python3 emissor.py --arquivo audio_teste.wav
 ```
+
+### Multicast ou IPs escolhidos?
+
+| | Multicast (`--grupo`) | Unicast (`--ips`) |
+|---|---|---|
+| Cópias enviadas | Uma só | Uma para cada IP |
+| Banda na saída do emissor | Cerca de 44 kbit/s, sempre | Cerca de 44 kbit/s por IP |
+| Lista de destinos | Não precisa | Precisa ser mantida |
+| Alcance | Rede local | Também outras sub-redes, se houver rota e o firewall permitir |
+
+Em switches sem *IGMP snooping*, o que é comum nos não gerenciáveis, o multicast sai por todas as portas, como um broadcast.
+
+## Receptor
+
+```bash
+python3 receptor.py [opções]
+```
+
+| Opção | Descrição | Padrão |
+|---|---|---|
+| `--grupo` | Grupo multicast a escutar | `239.10.10.10` |
+| `--porta` | Porta UDP | `5004` |
+| `--buffer` | Tempo do jitter buffer, em ms | `60` |
+| `--sem-protecao` | Desliga FEC e PLC, para comparação | ligados |
+| `--gravar` | Grava em um WAV em vez de tocar | toca |
+| `--duracao` | Encerra após N segundos | sem limite |
+
+Exemplos:
+
+```bash
+# Ouvir o grupo padrão; Ctrl+C encerra
+python3 receptor.py
+
+# Rede com muita variação de atraso
+python3 receptor.py --buffer 120
+
+# Gravar 60 segundos
+python3 receptor.py --gravar saida.wav --duracao 60
+```
+
+O receptor também aceita o áudio enviado com `--ips`, sem mudar nada.
+
