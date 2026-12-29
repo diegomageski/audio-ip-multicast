@@ -111,6 +111,28 @@ def checar_erro():
         janela.after(500, checar_erro)      # confere de novo em 0,5 s
 
 
+# ---------- Execucao ----------
+pipeline.set_state(Gst.State.PLAYING)
+
+if args.arquivo:
+    # Espera o arquivo acabar (EOS = fim) ou dar erro
+    mensagem = mensagens.timed_pop_filtered(
+        Gst.CLOCK_TIME_NONE, Gst.MessageType.ERROR | Gst.MessageType.EOS)
+    if mensagem.type == Gst.MessageType.ERROR:
+        print("Erro:", mensagem.parse_error()[0].message)
+else:
+    import tkinter as tk                    # so e preciso quando ha janela
+    janela = tk.Tk()
+    janela.title("Microfone IP")
+    botao = tk.Button(janela, text="Segure para falar", font=("", 18), width=20, height=4)
+    botao.pack(padx=20, pady=20)
+    botao.bind("<ButtonPress-1>", apertou)
+    botao.bind("<ButtonRelease-1>", soltou)
+    checar_erro()
+    janela.mainloop()                       # fica aqui ate fechar a janela
+
+pipeline.set_state(Gst.State.NULL)          # libera o microfone
+
 
 
 
