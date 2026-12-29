@@ -11,12 +11,25 @@ import gi
 gi.require_version("Gst", "1.0")
 from gi.repository import Gst
 
+# ---------- Opcoes da linha de comando ----------
+
 p = argparse.ArgumentParser()
 p.add_argument("--grupo", default="239.10.10.10")
 p.add_argument("--ips", nargs="+", help="envia a estes IPs (unicast) em vez do grupo")
 p.add_argument("--porta", type=int, default=5004)
 p.add_argument("--arquivo", help="WAV a transmitir no lugar do microfone")
 a = p.parse_args()
+
+# ---------- Destinos ----------
+# O GStreamer espera um texto assim: "ip:porta,ip:porta,ip:porta"
+
+if args.ips:
+    destinos = ""
+    for ip in args.ips:
+        destinos = destinos + ip + ":" + args.porta + ","
+    destinos = destinos.rstrip(",")         # tira a virgula que sobra no fim
+else:
+    destinos = args.grupo + ":" + args.porta
 
 
 
