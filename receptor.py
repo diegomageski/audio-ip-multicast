@@ -63,6 +63,28 @@ ERRO_OU_FIM = Gst.MessageType.ERROR | Gst.MessageType.EOS
 
 # ---------- Estatisticas ----------
 
+pipeline.set_state(Gst.State.PLAYING)
+print("tempo_s,recebidos,perdidos,atrasados,jitter_ms", flush=True)
+inicio = time.time()
+
+try:
+    while True:
+        # Sem --duracao, repete ate o Ctrl+C
+        if args.duracao is not None and time.time() - inicio >= args.duracao:
+            break
+
+        # Espera ate 1 segundo por um erro ou fim; se nada vier, retorna None
+        mensagem = mensagens.timed_pop_filtered(Gst.SECOND, ERRO_OU_FIM)
+        if mensagem:
+            if mensagem.type == Gst.MessageType.ERROR:
+                print("Erro:", mensagem.parse_error()[0].message)
+            else:
+                print("Erro: fim")
+            break
+
+        mostrar_estatisticas(time.time() - inicio)
+except KeyboardInterrupt:                   # Ctrl+C: segue para o encerramento
+    pass
 
 # ---------- Execucao ----------
 
