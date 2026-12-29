@@ -90,5 +90,27 @@ bus.timed_pop_filtered(2 * Gst.SECOND, FIM)
 pipeline.set_state(Gst.State.NULL)
 
 
+# ---------- Funcoes da janela ----------
+# O tkinter sempre entrega o "evento" (dados do clique), mesmo sem uso aqui.
+def apertou(evento):
+    valvula.set_property("drop", False)     # abre: o audio vai para a rede
+    botao.config(text="TRANSMITINDO")
+
+
+def soltou(evento):
+    valvula.set_property("drop", True)      # fecha: nada sai
+    botao.config(text="Segure para falar")
+
+
+def checar_erro():
+    erro = mensagens.pop_filtered(Gst.MessageType.ERROR)
+    if erro:
+        print("Erro:", erro.parse_error()[0].message)
+        janela.title("Erro no audio (veja o terminal)")
+    else:
+        janela.after(500, checar_erro)      # confere de novo em 0,5 s
+
+
+
 
 
