@@ -155,10 +155,58 @@ def coletar(cenario, medida):
     return valores
 
 
+def celula(cenario, medida, casas):
+    """Texto da tabela, por exemplo: 1,25 ± 0,10"""
+    media, ic = media_e_ic(coletar(cenario, medida))
+    formato = "." + str(casas) + "f"        # por exemplo: ".2f"
+    texto = format(media, formato) + " ± " + format(ic, formato)
+    return texto.replace(".", ",")
+
 
 
 # ---------- Analis ----------
 
+def analisar_ensaio(base):
+    """Devolve as medidas do ensaio, ou None se rx1 ficou incompleto."""
+    nome = os.path.basename(base)           # por exemplo: 5d_r1
+    perdas = []
+    atrasados = 0
+
+    for receptor in ["rx1_com", "rx1_sem", "rx2_com", "rx2_sem",
+                     "rx3_com", "rx3_sem", "rx4_com", "rx4_sem"]:
+        leitura = ler_receptor(base + "_" + receptor + ".csv")
+        if receptor == "rx1_com":
+            rx1_com = leitura
+        if receptor == "rx1_sem":
+            rx1_sem = leitura
+
+        if leitura is None:
+            incompletos.append(nome + "_" + receptor)
+        else:
+            perdas.append(leitura["perda"])
+            atrasados = atrasados + leitura["atrasados"]
+
+    # As medidas vem de rx1: sem ele, o ensaio nao conta
+    if rx1_com is None or rx1_sem is None:
+        return None
+
+    enlace_a, enlace_b = ler_enlaces(base + "_enlaces.csv")
+    jitter, banda = jitter_e_banda(base + "_rx1.pcap")
+    downloads, repeticao = nome.split("d_r")            # "5d_r1" vira "5" e "1"
+
+    return {
+        "downloads": int(downloads),
+        "repeticao": int(repeticao),
+        "a": enlace_a,
+        "b": enlace_b,
+        "perda": rx1_com["perda"],
+        "diferenca": max(perdas) - min(perdas),
+        "atrasados": atrasados,
+        "jitter": jitter,
+        "banda": banda,
+        "com": inteligibilidade(base + "_rx1_com.wav"),
+        "sem": inteligibilidade(base + "_rx1_sem.wav"),
+    }
 
 
 # ---------- Tabelas ----------
