@@ -211,9 +211,132 @@ def analisar_ensaio(base):
 
 # ---------- Tabelas ----------
 
+def montar_tabela():
+    linhas = [["Downloads", "Enlace A (Mbit/s)", "Enlace B (Mbit/s)", "Perda (%)",
+               "Jitter (ms)", "Banda da voz (kbit/s)", "STOI com proteção",
+               "STOI sem proteção"]]
+    for cenario in cenarios:
+        linhas.append([
+            cenario,
+            celula(cenario, "a", 1),
+            celula(cenario, "b", 1),
+            celula(cenario, "perda", 1),
+            celula(cenario, "jitter", 2),
+            celula(cenario, "banda", 1),
+            celula(cenario, "com", 3),
+            celula(cenario, "sem", 3),
+        ])
+    return linhas
+
+
+def salvar_tabelas(tabela):
+    # utf-8-sig e ";" fazem a planilha abrir os acentos e as colunas corretamente
+    with open("analise/tabela.csv", "w", newline="", encoding="utf-8-sig") as arquivo:
+        csv.writer(arquivo, delimiter=";").writerows(tabela)
+
+    with open("analise/ensaios.csv", "w", newline="") as arquivo:   # um ensaio por linha
+        escritor = csv.DictWriter(arquivo, ensaios[0].keys())
+        escritor.writeheader()
+        escritor.writerows(ensaios)
+
+
+def mostrar_resumo(tabela):
+    for linha in tabela:
+        print(*linha, sep=" | ")            # o * entrega cada item da lista separado
+
+    repeticoes = {}
+    diferencas = []
+    atrasados = 0
+    for cenario in cenarios:
+        repeticoes[cenario] = len(coletar(cenario, "perda"))
+        diferencas.append(max(coletar(cenario, "diferenca")))
+        atrasados = atrasados + sum(coletar(cenario, "atrasados"))
+
+    print("Repeticoes por cenario:", repeticoes)
+    print("Maior diferenca de perda entre receptores (pontos %):", max(diferencas))
+    print("Pacotes atrasados:", atrasados)
+
+
 
 # ---------- Graficos ----------
 
+def com_virgula(valor, posicao):
+    """Numero do eixo Y com virgula."""
+    return format(valor, "g").replace(".", ",")
+
+def desenhar_linha(eixos, medida, nome, cor, marca, traco):
+    """Uma linha do grafico, com a barra do intervalo de confianca em cada ponto."""
+    medias = []
+    intervalos = []
+    for cenario in cenarios:
+        media, ic = media_e_ic(coletar(cenario, medida))
+        medias.append(media)
+        intervalos.append(ic)
+    eixos.errorbar(range(len(cenarios)), medias, yerr=intervalos, label=nome, color=cor,
+                   marker=marca, markersize=7, linewidth=2, linestyle=traco, capsize=4)
+
+
+def acabamento(eixos, titulo_y, teto):
+    eixos.set_xticks(range(len(cenarios)), cenarios)
+    eixos.set_xlabel("Downloads simultâneos")
+    eixos.set_ylabel(titulo_y)
+    eixos.set_ylim(0, teto)                 # teto None: o matplotlib escolhe
+    eixos.yaxis.set_major_formatter(com_virgula)
+    eixos.grid(axis="y", color=CINZA)
+    eixos.set_axisbelow(True)               # grade atras das linhas
+    eixos.spines["top"].set_visible(False)
+    eixos.spines["right"].set_visible(False)
+
+
+def grafico_perda():
+    figura, eixos = plt.subplots(figsize=(6.3, 3.4))
+    desenhar_linha(eixos, "perda", "", AZUL, "o", "-")
+    acabamento(eixos, "Perda de pacotes de voz (%)", None)
+    figura.tight_layout()
+    figura.savefig("analise/grafico_perda.png", dpi=300)
+
+
+def grafico_stoi():
+    figura, eixos = plt.subplots(figsize=(6.3, 3.4))
+    desenhar_linha(eixos, "com", "Com PLC e FEC", AZUL, "o", "-")
+    desenhar_linha(eixos, "sem", "Sem PLC e FEC", LARANJA, "s", "--")
+    acabamento(eixos, "Inteligibilidade (STOI)", 1.05)
+    eixos.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.5, 1), ncol=2)
+    figura.tight_layout()
+    figura.savefig("analise/grafico_stoi.png", dpi=300)
+
 
 # ---------- Execucao ----------
+
+referencia = ler_wav(args.fala)
+esperados = len(referencia) / TAXA * 50     # 50 pacotes por segundo de fala
+
+# 1. Le e mede todos os ensaios
+ensaios = []                                # um dicionario de medidas por ensaio
+incompletos = []                            # receptores que nao ouviram a fala inteira
+for arquivo_enlaces in sorted(glob.glob("resultados/*_enlaces.csv")):
+    base = arquivo_enlaces.replace("_enlaces.csv", "")      # resultados/5d_r1
+    ensaio = analisar_ensaio(base)
+    if ensaio is not None:
+        ensaios.append(ensaio)
+
+# 2. Lista os cenarios encontrados, sem repetir e em ordem
+cenarios = []
+for ensaio in ensaios:
+    if ensaio["downloads"] not in cenarios:
+        cenarios.append(ensaio["downloads"])
+cenarios.sort()
+
+# 3. Gera as tabelas e os graficos
+os.makedirs("analise", exist_ok=True)
+tabela = montar_tabela()
+salvar_tabelas(tabela)
+mostrar_resumo(tabela)
+grafico_perda()
+grafico_stoi()
+
+if incompletos:
+    print("Receptores incompletos, fora da analise:", ", ".join(incompletos))
+else:
+    print("Receptores incompletos, fora da analise: nenhum")
 
