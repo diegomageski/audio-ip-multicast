@@ -21,9 +21,16 @@ from scipy.signal import correlate, resample_poly
 
 # ---------- Configuracao ----------
 
+TAXA = 16000                                # amostras por segundo usadas no STOI
+AZUL = "#2a78d6"
+LARANJA = "#eb6834"
+CINZA = "#e1e0d9"
 
 # ---------- Opcoes da linha de comando ----------
 
+opcoes = argparse.ArgumentParser()
+opcoes.add_argument("--fala", default="fala.wav")
+args = opcoes.parse_args()
 
 # ---------- Leitura dos arquivos de um ensaio ----------
 
