@@ -23,12 +23,25 @@ from scipy.io import wavfile
 
 # ---------- Configuracao ----------
 
+DOWNLOADS = [0, 1, 2, 5, 10]         # downloads simultaneos em cada cenario
+WEBEX = "2M"                         # 2% de 100 Mbit/s, por switch
+STREAMING = "2M"                     # idem
+FILA = 100                           # pacotes na fila de cada porta
 
 # Quem fica ligado em cada switch
 
+LIGACOES = {
+    "s1": ["emissor", "servidor", "gateway"],
+    "s2": ["rx1", "rx2", "est2"],
+    "s3": ["rx3", "rx4", "est3"],
+}
 
 # Programas usados nos ensaios, na mesma pasta deste arquivo
 
+PASTA = os.path.dirname(os.path.abspath(__file__))
+EMISSOR = PASTA + "/emissor.py"
+RECEPTOR = PASTA + "/receptor.py"
+PYTHON = sys.executable              # o mesmo Python pra este programa
 
 # ---------- Opcoes da linha de comando ----------
 
